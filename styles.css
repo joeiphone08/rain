@@ -1,15 +1,259 @@
-/* **************
-Created using a tutorial from Redstapler
-************** */
-
-body {
-  width: 100vw;
-  height: 100vh;
-  margin: 0;
-  overflow: hidden;
-  background: #0a0a14;
+* {
+  box-sizing: border-box;
 }
-
-canvas {
+body {
+  margin: 0;
+  background: #091a24;
+  color: #f5fbf9;
+  font: 16px system-ui;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  padding: 4vh 6vw 6vh;
+  isolation: isolate;
+}
+canvas,
+body:before {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -3;
+}
+body:before {
+  content: "";
+  background:
+    linear-gradient(90deg, #04142299, transparent 72%),
+    linear-gradient(#03111b55, transparent 28%, transparent 62%, #020d18b3);
+  z-index: -1;
+}
+#weather {
+  z-index: -2;
+}
+header,
+strong,
+button,
+.transport,
+.kicker,
+footer {
+  display: flex;
+  align-items: center;
+}
+strong {
+  margin-right: auto;
+  font: 32px Georgia;
+  letter-spacing: -1px;
+  gap: 9px;
+}
+i,
+svg {
   display: block;
+  width: 23px;
+  height: 23px;
+}
+strong i,
+strong svg {
+  width: 30px;
+  height: 32px;
+}
+button {
+  background: transparent;
+  color: inherit;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+  justify-content: center;
+  padding: 0;
+  min-width: 46px;
+  height: 46px;
+  border-radius: 50%;
+}
+button:hover {
+  background: #ffffff21;
+}
+button[aria-pressed="false"] {
+  opacity: 0.55;
+}
+main {
+  margin: auto 3vw;
+  padding: 45px 0 15px;
+  text-shadow: 0 2px 24px #07192566;
+}
+.kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  gap: 15px;
+}
+.kicker span {
+  width: 37px;
+  height: 1px;
+  background: #b7e7e6;
+}
+b {
+  font-weight: 400;
+  color: #cfebef;
+  letter-spacing: 2px;
+}
+h1 {
+  font: normal clamp(55px, 8.6vw, 150px)/1.05 Georgia;
+  letter-spacing: -0.055em;
+  margin: 19px 0 34px;
+}
+.transport {
+  gap: 18px;
+  width: fit-content;
+}
+.transport button,
+header button {
+  border: 1px solid #ffffff47;
+  background: #10273433;
+  backdrop-filter: blur(10px);
+}
+header {
+  gap: 10px;
+}
+#play {
+  background: #edfaf6;
+  color: #112e36;
+  width: 76px;
+  height: 76px;
+}
+#play i,
+#play svg {
+  width: 32px;
+  height: 32px;
+  fill: currentColor;
+}
+button:hover,
+#play:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 20px #edffff33;
+}
+p {
+  height: 20px;
+  font-size: 14px;
+}
+footer {
+  width: min(860px, 100%);
+  align-self: center;
+  background: #0b202bba;
+  border: 1px solid #dafaff36;
+  backdrop-filter: blur(26px);
+  border-radius: 25px;
+  padding: 28px 34px;
+  gap: 4%;
+  box-shadow: 0 12px 50px #03091240;
+}
+label {
+  flex: 1;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 9px 11px;
+  align-items: center;
+  min-width: 0;
+}
+output,
+small {
+  font-size: 13px;
+  color: #bad7db;
+  font-variant-numeric: tabular-nums;
+}
+input {
+  grid-column: 1/-1;
+  appearance: none;
+  width: 100%;
+  margin: 0;
+  height: 24px;
+  cursor: pointer;
+  background: linear-gradient(to right, #bdece8 var(--v), #ffffff3a var(--v))
+    center/100% 4px no-repeat;
+}
+input::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  background: #ecfffa;
+  border-radius: 50%;
+}
+.timer {
+  border-left: 1px solid #ffffff30;
+  padding-left: 4%;
+  position: relative;
+}
+#timer {
+  gap: 14px;
+  text-align: left;
+  border-radius: 10px;
+  height: 60px;
+}
+small {
+  display: block;
+  margin-top: 4px;
+}
+#choices {
+  position: absolute;
+  bottom: 110%;
+  right: 0;
+  background: #112c37;
+  padding: 8px;
+  border-radius: 16px;
+  width: 170px;
+  box-shadow: 0 8px 35px #0005;
+}
+#choices button {
+  width: 100%;
+  border-radius: 10px;
+}
+.quiet :is(header, main, footer) {
+  visibility: hidden;
+}
+@media (max-width: 700px) {
+  body {
+    padding: 22px 5vw 4svh;
+  }
+  header {
+    gap: 5px;
+  }
+  main {
+    margin: 8svh 2vw auto;
+    padding: 0;
+  }
+  h1 {
+    font-size: 13vw;
+    margin: 14px 0 20px;
+  }
+  #play {
+    width: 62px;
+    height: 62px;
+  }
+  footer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 20px 20px 6px;
+    gap: 10px 22px;
+    font-size: 14px;
+  }
+  .timer {
+    grid-column: 1/-1;
+    padding: 0;
+    border: 0;
+    border-top: 1px solid #ffffff30;
+  }
+  #timer {
+    width: 100%;
+    justify-content: start;
+  }
+  #timer span {
+    flex: 1;
+    display: flex;
+    justify-content: space-between;
+  }
+  small {
+    margin: 0;
+  }
+  label {
+    gap: 6px;
+  }
 }
