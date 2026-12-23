@@ -3,7 +3,7 @@ function createWorld(canvas) {
     renderer = new T.WebGLRenderer({ canvas, antialias: true });
   const world = new T.Scene(),
     camera = new T.PerspectiveCamera(56, 1, 0.08, 380);
-  world.fog = new T.FogExp2(0x7995a7, 0.017);
+  world.fog = new T.FogExp2(0x617d89, 0.013);
   const sun = new T.DirectionalLight(0xc9eaff, 1.6);
   sun.position.set(-35, 30, -18);
   world.add(sun, new T.HemisphereLight(0xcceaff, 0x597076, 1.55));
@@ -31,7 +31,7 @@ function createWorld(canvas) {
  float f=0.,a=.54;
  for(int k=0;k<7;k++){f+=a*n(p+time*.018);p=mat2(1.6,-1.3,1.3,1.6)*p;a*=.5;}
  vec3 col=mix(tint,vec3(.023,.05,.081),smoothstep(.01,.55,d.y));
- col*=mix(1.48,.23,smoothstep(.25,.77,f));
+ col*=mix(1.32,.32,smoothstep(.25,.77,f));
  col+=vec3(.6,.8,1.)*light*(1.-f);
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
@@ -53,17 +53,17 @@ function createWorld(canvas) {
  ${noise}
  float rings(vec2 p){
  vec2 i=floor(p);float t=fract(time*1.35+hash(i));
- float d=length(fract(p)-.5)-t*.45;
+ float d=length(fract(p)-.5+vec2(hash(i+.73)-.5,hash(i+2.4)-.5)*.46)-t*.27;
  return exp(-abs(d)*54.)*(1.-t);}
  void main(){
  vec2 p=pos*vec2(2.,8.);
  float r=rings(pos*1.8)+rings(pos*2.6+.37);
  float w=n(p+vec2(time,-time))+.5*n(p*2.6+time*1.7)+.25*n(p*6.-time*2.);
- vec2 uv=vUv.xy/vUv.w+vec2(.012,.044)*(w-.875+r*amount)*clamp(20./vUv.w,.3,1.6);
+ vec2 uv=vUv.xy/vUv.w+vec2(.006,.058)*(w-.875+.28*r*amount)*clamp(20./vUv.w,.3,1.6);
  vec3 col=texture2D(tDiffuse,uv).rgb;
  float fresnel=pow(1.-clamp(cameraPosition.y/vUv.w,0.,1.),3.);
- col=mix(vec3(.009,.032,.046),col,.24+.65*fresnel);
- col+=vec3(.09,.15,.19)*r*amount*min(1.,18./vUv.w);
+ col=mix(vec3(.006,.018,.024),col,.12+.78*fresnel);
+ col+=vec3(.045,.07,.095)*r*amount*min(1.,18./vUv.w);
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
  }`,
@@ -101,9 +101,9 @@ function createWorld(canvas) {
     const distance = Math.hypot(x * 0.85, z + 4);
     return (
       (distance - 37) *
-        (0.31 +
-          0.085 * Math.sin(x * 0.13 + z * 0.08) +
-          0.09 * Math.cos(z * 0.23 - x * 0.07)) +
+        (0.225 +
+          0.095 * Math.sin(x * 0.047 + z * 0.08) +
+          0.044 * Math.cos(z * 0.09 - x * 0.07)) +
       Math.sin(x * 0.45 + z * 0.18) * 1.5
     );
   }
@@ -124,59 +124,100 @@ function createWorld(canvas) {
     0,
     -55,
   );
-  // Instanced conifers with irregular whorls of drooping branches.
-  const pineGeometry = new T.BufferGeometry(),
-    points = [];
-  for (let i = 0; i < 175; i++) {
-    const y = random() * 0.95 + 0.05,
-      a = i * 2.4,
-      r = (1 - y) * (0.076 + random() * 0.104),
-      x = r * Math.cos(a),
-      z = r * Math.sin(a);
-    points.push(
-      0,
-      y + 0.035,
-      0,
-      x,
-      y - 0.07,
-      z,
-      -z * 0.32,
-      y - 0.075,
-      x * 0.32,
-      0,
-      y + 0.035,
-      0,
-      z * 0.32,
-      y - 0.075,
-      -x * 0.32,
-      x,
-      y - 0.07,
-      z,
-    );
+  // Crossed, alpha-tested branch layers retain needle detail at lake distances.
+  const needles = document.createElement("canvas");
+  needles.width = 512;
+  needles.height = 1024;
+  const brush = needles.getContext("2d");
+  function stroke(x, y, u, v, width) {
+    brush.lineWidth = width;
+    brush.beginPath();
+    brush.moveTo(x, y);
+    brush.lineTo(u, v);
+    brush.stroke();
   }
-  pineGeometry.setAttribute(
-    "position",
-    new T.Float32BufferAttribute(points, 3),
-  );
-  pineGeometry.computeVertexNormals();
+  brush.strokeStyle = "#182020";
+  stroke(256, 45, 256, 1024, 8);
+  for (let i = 0; i < 165; i++) {
+    const y = 910 - random() * 900,
+      sign = random() < 0.5 ? -1 : 1;
+    const span =
+      sign * (2 + 202 * Math.pow(y / 940, 0.96)) * (0.21 + 0.79 * random());
+    const fall = (0.2 + random() * 0.5) * Math.abs(span);
+    brush.strokeStyle = ["#122324", "#192e2b", "#223b36", "#0b1719"][i % 4];
+    stroke(256, y, 256 + span, y + fall, 2);
+    for (let k = 0; k < 42; k++) {
+      const t = k / 42,
+        x = 256 + span * t,
+        b = y + t * fall;
+      const len = (6 + random() * 34) * (0.02 + y / 970);
+      const end = x + sign * len,
+        tip = b + len * (random() * 2.45 - 1.15);
+      stroke(x, b, end, tip, 2);
+      for (let j = 0; j < 6; j++) {
+        const f = random(),
+          a = x + f * (end - x),
+          c = b + f * (tip - b);
+        stroke(a, c, a + sign * random() * 9, c + random() * 16 - 8, 1.7);
+      }
+    }
+  }
+  const foliage = new T.CanvasTexture(needles);
+  foliage.colorSpace = T.SRGBColorSpace;
+  const pineGeometry = new T.PlaneGeometry(0.5, 1).translate(0, 0.5, 0);
   function forest(parent, count, place) {
     const trees = new T.InstancedMesh(
       pineGeometry,
-      new T.MeshLambertMaterial({ color: 0x102b2b, side: T.DoubleSide }),
-      count,
+      new T.MeshBasicMaterial({
+        map: foliage,
+        alphaTest: 0.43,
+        side: T.DoubleSide,
+      }),
+      count * 2,
     );
     const dummy = new T.Object3D();
     for (let i = 0; i < count; i++) {
       const [x, y, z, size] = place();
       dummy.position.set(x, y, z);
       dummy.rotation.y = random() * 6;
-      dummy.scale.setScalar(size);
-      dummy.updateMatrix();
-      trees.setMatrixAt(i, dummy.matrix);
+      dummy.rotation.z = (random() - 0.5) * 0.085;
+      dummy.scale.set(size * (0.54 + random() * 0.52), size, size);
+      const col = new T.Color().setScalar(0.35 + random() * 0.85);
+      for (let k = 0; k < 2; k++) {
+        dummy.rotation.y += Math.PI / 2;
+        dummy.updateMatrix();
+        trees.setMatrixAt(i * 2 + k, dummy.matrix);
+        trees.setColorAt(i * 2 + k, col);
+      }
     }
     parent.add(trees);
   }
-  forest(world, 370, () => {
+  // Slowly advected banks of low cloud between the wooded ridges.
+  for (const [z, y, h, strength] of [
+    [-73, 23, 68, 0.94],
+    [-42, 9, 24, 0.64],
+    [-23, 4, 10, 0.42],
+    [-10, 1, 3, 0.17],
+  ]) {
+    const mist = new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: { time, tint, strength: { value: strength } },
+      vertexShader: `
+ varying vec2 p;void main(){p=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader: `varying vec2 p;uniform float time,strength;uniform vec3 tint;
+ ${noise}
+ void main(){
+ vec2 q=vec2(p.x*17.+time*.015,p.y*4.);
+ float d=.53*n(q)+.26*n(q*2.3)+.14*n(q*5.2)+.07*n(q*12.);
+ float density=smoothstep(.0,.84,d)*sin(p.y*3.14159);
+ gl_FragColor=vec4(tint*.84,density*strength);
+ #include <colorspace_fragment>
+ }`,
+    });
+    mesh(world, new T.PlaneGeometry(300, h), mist, 0, y, z);
+  }
+  forest(world, 1250, () => {
     const a = random() * 3.8 - 0.3,
       r = 38 + random() * 42,
       x = r * Math.cos(a) * 1.18,
@@ -187,6 +228,27 @@ function createWorld(canvas) {
     color: 0x202c30,
     flatShading: true,
   });
+  // Damp granite with fine mineral variation.
+  stone.roughness = 0.37;
+  stone.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      "varying vec3 localRock;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\nlocalRock=position;",
+      );
+    shader.fragmentShader =
+      "varying vec3 localRock;\n" +
+      noise +
+      shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        `
+  #include <color_fragment>
+  vec2 st=localRock.xy+localRock.z*vec2(.4,.7);
+  diffuseColor.rgb*=.45+.68*n(st*9.)+.65*n(st*48.)+.78*n(st*163.);
+  `,
+      );
+  };
   const rock = new T.DodecahedronGeometry(1, 1);
   for (let i = 0; i < 210; i++) {
     const x = random() * 29 - 4,
@@ -195,7 +257,7 @@ function createWorld(canvas) {
     b.scale.set(1 + random() * 3, 0.6 + random() * 1.7, 2);
     b.rotation.y = random() * 5;
   }
-  forest(groups[0], 84, () => [
+  forest(groups[0], 130, () => [
     random() * 23 - 1,
     0,
     -14 - random() * 6,
@@ -216,14 +278,14 @@ function createWorld(canvas) {
     blending: T.AdditiveBlending,
     transparent: true,
     depthWrite: false,
-    opacity: 0.55,
+    opacity: 0.34,
   });
   function lamp(parent, x, y, z, size) {
     const sprite = new T.Sprite(halo);
     sprite.position.set(x, y, z);
     sprite.scale.setScalar(size);
     parent.add(sprite);
-    const bulb = new T.PointLight(0xff8835, 9, 7);
+    const bulb = new T.PointLight(0xff8835, 4, 7);
     bulb.position.copy(sprite.position);
     parent.add(bulb);
   }
@@ -231,7 +293,7 @@ function createWorld(canvas) {
     wood = 0x38211b,
     black = 0x13191c;
   house.position.set(7, 0, -8);
-  house.rotation.y = -0.48;
+  house.rotation.y = -0.125;
   box(house, 0, 0.45, 0, 7, 0.6, 6, wood);
   for (let j = 0; j < 18; j++)
     box(
@@ -264,22 +326,86 @@ function createWorld(canvas) {
     box(house, s * 2.56, 2.02, 2.17, 0.16, 2.8, 0.16, wood);
   }
   box(house, 1.6, 5, -1.7, 0.65, 3, 0.66, black);
+  // Warm interiors with visible pendants, drapes, furniture and glazing.
   for (const x of [-1.68, 0, 1.68]) {
-    box(
+    const pane = document.createElement("canvas");
+    pane.width = 256;
+    pane.height = 384;
+    const pen = pane.getContext("2d");
+    const fill = (color, a, b, w, h) => {
+      pen.fillStyle = color;
+      pen.fillRect(a, b, w, h);
+    };
+    const cx = x === 0 ? 95 : 162;
+    const glow = pen.createRadialGradient(cx, 136, 4, cx, 148, 249);
+    glow.addColorStop(0, "#fffbd1");
+    glow.addColorStop(0.35, "#ffba60");
+    glow.addColorStop(1, "#77320f");
+    fill(glow, 0, 0, 256, 384);
+    for (let i = 0; i < 25; i++) fill("#59251139", 0, i * 16, 256, 1);
+    fill("#482510", cx, 0, 3, 115);
+    fill("#fffad8", cx - 32, 112, 64, 30);
+    if (x === 0) {
+      fill("#482310", 0, 260, 255, 14);
+      fill("#482310", 26, 270, 10, 120);
+      fill("#482310", 197, 270, 10, 120);
+    } else {
+      fill("#5e2b14", 20, 279, 216, 109);
+      fill("#853b1c", 29, 266, 89, 43);
+      fill("#723018", 125, 266, 93, 43);
+    }
+    for (let j = 0; j < 62; j++) {
+      const a = x > 0 ? 255 - j : j;
+      fill(
+        "rgba(72,26,9," + (0.46 + Math.sin(j * 0.52) * 0.19) + ")",
+        a,
+        0,
+        1,
+        384,
+      );
+    }
+    const map = new T.CanvasTexture(pane);
+    map.colorSpace = T.SRGBColorSpace;
+    mesh(
       house,
+      new T.PlaneGeometry(1.48, 2.19),
+      new T.MeshBasicMaterial({ map }),
       x,
       2.03,
-      1.78,
-      1.51,
-      2.21,
-      0.08,
-      x === 0 ? 0xffae53 : 0xffd18a,
-      true,
+      1.802,
     );
-    box(house, x, 2.03, 1.85, 0.065, 2.24, 0.09, black);
-    box(house, x, 2.45, 1.85, 1.52, 0.075, 0.09, black);
-    lamp(house, x, 2, 2, 4.7);
+    box(house, x, 2.03, 1.85, 0.046, 2.24, 0.07, black);
+    box(house, x, 2.65, 1.85, 1.52, 0.055, 0.07, black);
+    lamp(house, x, 2, 2, 3.6);
   }
+  for (const s of [-1, 1]) {
+    for (let j = 0; j < 10; j++)
+      box(house, s * (1.08 + j * 0.24), 1.15, 2.88, 0.045, 0.84, 0.045, wood);
+    box(house, s * 2.18, 1.58, 2.88, 2.42, 0.095, 0.12, wood);
+    box(house, s * 3.32, 1.58, 0.34, 0.12, 0.095, 5.15, wood);
+    for (let j = 0; j < 20; j++)
+      box(house, s * 3.32, 1.15, 2.8 - j * 0.25, 0.05, 0.84, 0.05, wood);
+    for (let j = 0; j < 3; j++) {
+      box(
+        house,
+        s * 2.806,
+        2.13,
+        -1.75 + j * 1.25,
+        0.04,
+        1.28,
+        0.75,
+        0xd38a43,
+        true,
+      );
+      box(house, s * 2.84, 2.13, -1.75 + j * 1.25, 0.045, 0.05, 0.76, black);
+    }
+    box(house, s * 0.45, 4.26, 1.776, 0.76, 0.83, 0.04, 0xf5a154, true);
+    box(house, s * 0.45, 4.26, 1.812, 0.04, 0.84, 0.06, wood);
+  }
+  box(house, 0, 3.42, 2, 5.95, 0.15, 0.7, black);
+  box(house, 1.6, 6.5, -1.7, 0.86, 0.13, 0.85, black);
+  for (let i = 0; i < 3; i++)
+    box(house, 0, 0.42 + i * 0.12, 3.44 - i * 0.24, 1.87, 0.13, 0.26, wood);
   for (let i = 0; i < 24; i++)
     box(house, 0, 0.32, 3 + i * 0.31, 1.9, 0.16, 0.3, wood);
   for (const x of [-0.89, 0.89])
@@ -298,24 +424,82 @@ function createWorld(canvas) {
   box(cape, 7, 12.8, -10, 1.9, 1.6, 1.9, 0xffedba, true);
   mesh(cape, new T.ConeGeometry(1.85, 1.6, 32), mats.get(black), 7, 14.35, -10);
   lamp(cape, 7, 12.8, -8.7, 9);
+  // Lighthouse gallery, lantern frame and service entrance.
+  mesh(
+    cape,
+    new T.CylinderGeometry(1.85, 1.76, 0.24, 48),
+    mats.get(black),
+    7,
+    12,
+    -10,
+  );
+  for (let k = 0; k < 20; k++) {
+    const a = (k * Math.PI) / 10;
+    box(
+      cape,
+      7 + 1.76 * Math.cos(a),
+      12.52,
+      -10 + 1.76 * Math.sin(a),
+      0.045,
+      0.89,
+      0.045,
+      black,
+    );
+  }
+  for (const y of [12.5, 12.95])
+    mesh(
+      cape,
+      new T.TorusGeometry(1.76, 0.04, 6, 48),
+      mats.get(black),
+      7,
+      y,
+      -10,
+    ).rotation.x = Math.PI / 2;
+  for (const x of [-1, 0, 1])
+    box(cape, 7 + x, 12.8, -9, 0.08, 1.65, 0.1, black);
+  box(cape, 7, 1.35, -8.13, 1.06, 2.48, 0.24, black);
+  for (let j = 0; j < 3; j++)
+    box(
+      cape,
+      7,
+      4.2 + j * 2.7,
+      -8.31 - j * 0.2,
+      0.45,
+      0.82,
+      0.11,
+      0xffb86a,
+      true,
+    );
+  box(cape, 7, 15.55, -10, 0.08, 1.36, 0.08, black);
   const city = groups[2];
   for (let i = 0; i < 41; i++) {
     const x = random() * 67 - 33,
       z = -17 - random() * 19,
       h = 5 + random() * 19;
     box(city, x, h / 2, z, 4, h, 4, 0x202632);
-    for (let j = 2; j < h; j += 1.2)
-      for (let k = -1.4; k < 1.6; k += 0.92)
+    box(city, x, h + 0.46, z, 2.9, 0.92, 2.6, black);
+    if (i % 3 === 0) {
+      box(city, x, h + 1.8, z, 0.07, 3.4, 0.07, black);
+      box(city, x, h + 3.5, z, 0.105, 0.11, 0.105, 0xff4433, true);
+    }
+    for (let y = 1; y < h; y += 0.89)
+      box(city, x, y, z, 4.07, 0.075, 4.07, black);
+    for (let v = -1.85; v <= 1.9; v += 0.46)
+      box(city, x + v, h / 2, z + 2, 0.045, h, 0.09, 0x374355);
+    for (let j = 1.46; j < h; j += 0.89)
+      for (let k = -1.4; k < 1.6; k += 0.46)
         if (random() < 0.38)
           box(
             city,
             x + k,
             j,
             z + 2.03,
-            0.56,
-            0.52,
+            0.35,
+            0.46,
             0.04,
-            random() < 0.6 ? 0xffcc88 : 0x91c6dc,
+            [0xffcc88, 0x91c6dc, 0x526179, 0xbb9160, 0x708098][
+              Math.floor(random() * 5)
+            ],
             true,
           );
   }
@@ -377,12 +561,12 @@ function createWorld(canvas) {
       portrait = camera.aspect < 1;
     camera.position.set(
       (portrait ? 4.3 : 0) + 0.76 * Math.sin(t * 0.086),
-      2.55 + 0.08 * Math.cos(t * 0.19),
+      1.76 + 0.08 * Math.cos(t * 0.19),
       14 + 0.56 * Math.sin(t * 0.13),
     );
     camera.rotation.order = "YXZ";
     camera.rotation.set(
-      (index === 0 ? 0.065 : 0.155) + pitch,
+      (index === 0 ? 0.081 : 0.155) + pitch,
       -yaw - (portrait ? 0.05 : 0) + 0.022 * Math.sin(t * 0.11),
       0,
     );
@@ -420,8 +604,8 @@ function createWorld(canvas) {
       index = i;
       yaw = pitch = 0;
       groups.forEach((obj, j) => (obj.visible = j === i));
-      tint.value.set([0xb3ced6, 0xf6bd97, 0x867faf][i]);
-      world.fog.color.set([0x7995a7, 0xa48d95, 0x505574][i]);
+      tint.value.set([0xb5cbd2, 0xf6bd97, 0x867faf][i]);
+      world.fog.color.set([0x617d89, 0xa48d95, 0x505574][i]);
       camera.aspect = innerWidth / innerHeight;
       camera.updateProjectionMatrix();
       renderer.setPixelRatio(
