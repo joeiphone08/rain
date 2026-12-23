@@ -257,3 +257,43 @@ small {
     gap: 6px;
   }
 }
+header,
+main,
+footer,
+body:before {
+  transition: opacity 0.65s ease;
+}
+.idle :is(header, main, footer),
+.idle:before,
+.quiet:before {
+  opacity: 0;
+  pointer-events: none;
+}
+.idle,
+.quiet {
+  cursor: none;
+}
+#land {
+  touch-action: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  header,
+  main,
+  footer,
+  body:before {
+    transition: none;
+  }
+}
+main {
+  pointer-events: none;
+}
+.transport button {
+  pointer-events: auto;
+}
+.idle .transport button {
+  pointer-events: none;
+}
+body:before,
+#weather {
+  pointer-events: none;
+}

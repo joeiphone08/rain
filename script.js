@@ -141,73 +141,39 @@ document.onkeydown = (e) => {
     play.click();
   }
 };
-const sky = $("#weather"),
-  ctx = sky.getContext("2d");
+
+let idleTimer;
+function wake() {
+  document.body.classList.remove("idle");
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => document.body.classList.add("idle"), 5000);
+}
+for (const event of [
+  "pointermove",
+  "pointerdown",
+  "pointerup",
+  "keydown",
+  "wheel",
+  "focusin",
+  "visibilitychange",
+])
+  document.addEventListener(event, wake, { passive: true });
+wake();
+const world = $("#land").getContext("webgl2") ? createWorld($("#land")) : null;
 function show(delta) {
   scene = (scene + delta + 3) % 3;
   $("h1").textContent = ["Forest lake", "Cape dusk", "City lights"][scene];
   $("#number").textContent = "0" + (scene + 1) + " / 03";
-  landscape($("#land"), scene);
-  sky.width = innerWidth;
-  sky.height = innerHeight;
+  if (world) world.select(scene);
+  else landscape($("#land"), scene);
 }
 $("#prev").onclick = () => show(-1);
 $("#next").onclick = () => show(1);
-let resize;
-window.onresize = () => {
-  clearTimeout(resize);
-  resize = setTimeout(() => show(0), 120);
-};
+window.onresize = () => show(0);
 show(0);
-const drops = Array.from({ length: 1200 }, () => [
-  Math.random(),
-  Math.random(),
-  Math.random(),
-]);
-let frame;
-function animate(t) {
-  const w = sky.width,
-    h = sky.height;
-  ctx.clearRect(0, 0, w, h);
-  if (flash && t - flash < 550) {
-    ctx.fillStyle = "rgba(213,239,255," + 0.21 * (1 - (t - flash) / 550) + ")";
-    ctx.fillRect(0, 0, w, h);
-  }
-  ctx.strokeStyle = "#ddfaff30";
-  ctx.beginPath();
-  const count = Math.min(
-    drops.length,
-    w * h * (0.00011 + rain.valueAsNumber * 0.000006),
-  );
-  for (let i = 0; i < count; i++) {
-    const [a, b, d] = drops[i],
-      v = t * (0.38 + d * 0.6);
-    const y = ((b * h + v) % (h + 30)) - 30,
-      x = (a * w - ((v * 0.13) % w) + w) % w;
-    ctx.moveTo(x, y);
-    ctx.lineTo(x - 1 - 2 * d, y + 8 + 16 * d);
-    if (i % 8 === 0) {
-      const f = (t / 1400 + a) % 1;
-      ctx.moveTo(b * w + f * 10, (0.67 + 0.32 * d) * h);
-      ctx.ellipse(
-        b * w,
-        (0.67 + 0.32 * d) * h,
-        10 * f,
-        2 * f,
-        0,
-        0,
-        Math.PI * 2,
-      );
-    }
-  }
-  ctx.stroke();
-  frame = requestAnimationFrame(animate);
-}
 function updateMotion() {
   motion.setAttribute("aria-pressed", moving);
-  cancelAnimationFrame(frame);
-  ctx.clearRect(0, 0, sky.width, sky.height);
-  if (moving) frame = requestAnimationFrame(animate);
+  world?.motion(moving);
 }
 motion.onclick = () => {
   moving = !moving;
